@@ -1,0 +1,5 @@
+mlops@vps:~/cpu-anomaly-mlops$ uv run --locked python scripts/smoke_test.py --expected-version 2
+PASS: /health
+PASS: /version — {"model_name": "cpu-anomaly-detector", "model_version": 2, "run_id": "9b07b54bb4114ca0824fba02197449e0"}
+PASS: /predict — {"request_id": "0d59991c920a438dad6479db74530b1a", "model_version": 2, "processing_ms": 202.842, "excluded_count": 5, "predictions": [{"source_index": 5, "timestamp": "2026-01-12T00:05:00+00:00", "score": 0.82, "prediction": 1}]}
+Smoke test passed
