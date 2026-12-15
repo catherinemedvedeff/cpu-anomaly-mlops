@@ -14,6 +14,23 @@ permissions:
 
 jobs:
   tests:
+    name: tests (${{ matrix.category }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - category: ml
+            files: >-
+              tests/test_preprocessing.py
+              tests/test_features.py
+              tests/test_metrics.py
+          - category: lifecycle
+            files: >-
+              tests/test_ml_pipeline.py
+              tests/test_quality_gate.py
+              tests/test_airflow_pipeline.py
+          - category: api
+            files: tests/test_api.py
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,7 +58,34 @@ jobs:
         run: uv sync --locked
 
       - name: Run tests
-        run: uv run --locked python -m pytest -q
+        run: uv run --locked python -m pytest -q ${{ matrix.files }}
+
+  model-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.10'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python from .python-version
+        run: uv python install
+
+      - name: Show Python and uv versions
+        run: |
+          uv --version
+          "$(uv python find)" --version
+
+      - name: Install dependencies
+        run: uv sync --locked
 
       - name: Run real quality gate
         shell: bash
@@ -85,7 +129,6 @@ jobs:
           if-no-files-found: ignore
 
   airflow-check:
-    needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -108,7 +151,6 @@ jobs:
             -B /dag-check/tests/check_airflow_dag.py
 
   docker-build:
-    needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:

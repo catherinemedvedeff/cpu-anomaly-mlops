@@ -2,19 +2,16 @@
 
 [Workflow](../.github/workflows/ci.yml) запускается на `ubuntu-24.04` при push в `main`, pull request в `main` и вручную (`workflow_dispatch`). Настройки доступа минимальны (`contents: read`); checkout не сохраняет credentials. Не используются VPS, GitHub Secrets или серверные хранилища.
 
-```mermaid
-flowchart TD
-    Tests["tests: pytest и реальный Quality Gate"] --> Build["docker-build"]
-    Tests --> Airflow["airflow-check"]
-```
-
 | Job | Проверки |
 |---|---|
-| `tests` | uv 0.13.10, Python 3.12, `uv sync --locked`, pytest, реальное обучение/оценка и Quality Gate |
-| `airflow-check` | Импорт, сериализация DAG, TaskFlow и наследование MLflow-настроек в образе Airflow 3.4.0; без сети |
+| `tests (ml)` | Подготовка данных, признаки и метрики, 26 тестовых случаев |
+| `tests (lifecycle)` | Обучение, оценка, интеграция с MLflow, логика Quality Gate и этапы ML-пайплайна, 41 тестовый случай |
+| `tests (api)` | FastAPI, inference, валидация, логирование и мониторинг, 34 тестовых случая |
+| `model-quality` | Обучение на train, оценка на eval и Quality Gate во временном MLflow |
+| `airflow-check` | Импорт, сериализация DAG, TaskFlow и наследование MLflow-настроек в образе Airflow 3.4.0 без доступа к сети |
 | `docker-build` | Сборка FastAPI по lock-файлу, ID и размер образа, проверка UID/GID `10001:10001` |
 
-Если `tests` не проходит, следующие два job пропускаются. CI не регистрирует и не публикует модель.
+Все шесть jobs независимы и могут выполняться параллельно. Три категории pytest создаются через `strategy.matrix` и используют общие шаги установки uv 0.13.10, Python из `.python-version` и зависимостей через `uv sync --locked`. При сбое одной категории остальные продолжают работу благодаря `fail-fast: false`. CI не регистрирует и не публикует модель.
 
 ## Запуск CI
 
@@ -22,7 +19,7 @@ flowchart TD
 
 ## Реальный Quality Gate
 
-После pytest job `tests` поднимает отдельный MLflow 3.16.1 с SQLite и временными артефактами, ждёт endpoint `/health` с ограничением числа попыток, создаёт эксперимент `cpu-anomaly-detection` и запускает `uv run --locked python -m scripts.check_quality`. Скрипт вызывает существующие `train_with_tracking`, `evaluate_with_tracking` и `check_quality`, используя `params.yaml`, train, eval и манифест сценариев. Результаты — `artifacts/ci/`, отчёт `quality-gate.json` сохраняется как Actions artifact даже при FAIL, если создан. Временный сервер останавливается при выходе из шага. На пустом Registry действует абсолютный порог F1 >= 0.25; только фактический PASS даёт exit code 0.
+Job `model-quality` поднимает отдельный MLflow 3.16.1 с SQLite и временными артефактами, ждёт endpoint `/health` с ограничением числа попыток, создаёт эксперимент `cpu-anomaly-detection` и запускает `uv run --locked python -m scripts.check_quality`. Скрипт вызывает существующие `train_with_tracking`, `evaluate_with_tracking` и `check_quality`, используя `params.yaml`, train, eval и манифест сценариев. Результаты — `artifacts/ci/`, отчёт `quality-gate.json` сохраняется как Actions artifact даже при FAIL, если создан. Временный сервер останавливается при выходе из шага. На пустом Registry действует абсолютный порог F1 >= 0.25; только фактический PASS даёт exit code 0.
 
 Для самостоятельного прогона того же скрипта без Airflow запустите [локальный MLflow и создайте эксперимент](../README.md#2-mlflow-3161), затем из корня проекта выполните:
 
@@ -34,17 +31,34 @@ uv run --locked --env-file .env python -m scripts.check_quality
 
 ## Автоматические тесты
 
+Весь набор из 101 тестового случая запускается из корня проекта.
+
 ```bash
 uv run --locked python -m pytest -q
 ```
 
-| Файл | Проверки |
-|---|---|
-| `test_api.py` | HTTP, схемы, загрузка модели, логирование, экспорт метрик и окружение |
-| `test_features.py`, `test_preprocessing.py`, `test_metrics.py` | Признаки, обработка, warm-up, изоляция рядов, расчёт метрик |
-| `test_ml_pipeline.py` | Обучение, inference, оценка, совместная проверка конфигурации Tracking/FastAPI; локальный SQLite MLflow для связи run, Logged Model, SHA-256 и защиты от подмены оценки |
-| `test_quality_gate.py` | Порог, отсутствие регрессии, сопоставимость результатов, первый выпуск, отсутствующая/некорректная F1 и технические ошибки |
-| `test_airflow_pipeline.py` | Файловый обмен, SHA, изоляция запуска, отказ, блокировка повторов и логи |
+Для запуска отдельных категорий используйте те же команды, что и в CI.
+
+```bash
+# ml
+uv run --locked python -m pytest -q tests/test_preprocessing.py tests/test_features.py tests/test_metrics.py
+
+# lifecycle
+uv run --locked python -m pytest -q tests/test_ml_pipeline.py tests/test_quality_gate.py tests/test_airflow_pipeline.py
+
+# api
+uv run --locked python -m pytest -q tests/test_api.py
+```
+
+| Категория | Файл | Проверки |
+|---|---|---|
+| ml | `test_features.py`, `test_preprocessing.py`, `test_metrics.py` | Признаки, обработка, warm-up, изоляция рядов, расчёт метрик |
+| lifecycle | `test_ml_pipeline.py` | Обучение, inference, оценка, конфигурация Tracking и FastAPI, связь run и Logged Model, SHA-256 и защита от подмены оценки в локальном MLflow с SQLite |
+| lifecycle | `test_quality_gate.py` | Порог, отсутствие регрессии, сопоставимость результатов, первый выпуск, некорректная или отсутствующая F1 и технические ошибки |
+| lifecycle | `test_airflow_pipeline.py` | Файловый обмен, SHA, изоляция запуска, отказ, блокировка повторов и логи |
+| api | `test_api.py` | HTTP, схемы, загрузка модели, логирование, экспорт метрик и окружение |
+
+В `test_quality_gate.py` правила допуска проверяются на заданных в тестах результатах MLflow. В `model-quality` результат для Quality Gate получают обучением модели и оценкой на репозиторном eval-наборе.
 
 Отдельный [`check_airflow_dag.py`](../tests/check_airflow_dag.py) проверяет импорт и сериализацию, цепочку из шести задач, отсутствие параметров и retry, один активный запуск, вычисление пути проекта и `ML_PROJECT_DIR`. Для проверки совместимости с Airflow во временном проекте создаётся один изолированный Python и минимальные заглушки ML-этапов. Штатное шаблонирование и выполнение настоящих операторов DAG проверяет передачу идентификаторов и наследование синтетических MLflow-настроек, в том числе без авторизации. Не запускаются Scheduler, API Server, реальные ML-этапы или внешний MLflow.
 
