@@ -1,0 +1,15 @@
+INFO:     Started server process [208488]
+INFO:     Waiting for application startup.
+2026-12-15 17:32:44,210 INFO model_loaded model_name='cpu-anomaly-detector' model_version=1 run_id='b4cb4b35d5344853939c2826df4d7a79'
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2026-12-15 17:32:53,305 INFO request_id=247390b3dd624ba59aa71eb0ddf095db method=GET route=<unmatched> status=200 processing_ms=0.901 model_version=1
+2026-12-15 17:32:53,976 INFO request_id=8c68604a10e6482bb87fa12159fe4862 method=GET route=<unmatched> status=200 processing_ms=20.475 model_version=1
+2026-12-15 17:33:41,685 INFO request_id=222d54c92d7e4ee89c87e6a85c8d86b5 method=GET route=/health status=200 processing_ms=4.744 model_version=1
+2026-12-15 17:34:24,153 INFO request_id=04896e8427c645fc98b691461e84cacf method=GET route=/version status=200 processing_ms=2.806 model_version=1
+2026-12-15 17:35:47,717 INFO request_id=0d9b82fdba6a41779571fa3970c3c541 method=POST route=/predict status=200 processing_ms=74.718 model_version=1 input_count=6 prediction_count=1 excluded_count=5 anomaly_count=1 inference_ms=54.231
+2026-12-15 17:36:39,998 WARNING request_id=92a9f44e76f844bbb552c448fe96ad35 method=GET route=<unmatched> status=404 processing_ms=0.638 model_version=1
+2026-12-15 17:37:51,675 WARNING request_id=188d83bb188742c7b6a947e930646b33 method=POST route=/predict status=422 processing_ms=1.566 model_version=1 input_count=0
+2026-12-15 17:38:45,530 INFO request_id=d6f5736ef25c4a23882f3b0df55cfbd2 method=GET route=/health status=200 processing_ms=1.730 model_version=1
+2026-12-15 17:38:45,534 INFO request_id=a99c85feb0814ff9a817654b3da267e8 method=GET route=/version status=200 processing_ms=0.964 model_version=1
+2026-12-15 17:38:45,584 INFO request_id=69bcf378a25f4716a2d673eca2a1a8d7 method=POST route=/predict status=200 processing_ms=47.606 model_version=1 input_count=6 prediction_count=1 excluded_count=5 anomaly_count=1 inference_ms=37.222

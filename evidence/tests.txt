@@ -1,0 +1,17 @@
+(cpu-anomaly-mlops) mlops@vps:~/cpu-anomaly-mlops$ uv run --locked python -m pytest -q
+........................................................................................................          [100%]
+=================================================== warnings summary ====================================================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/mlops/cpu-anomaly-mlops/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_ml_pipeline.py::test_training_and_evaluation_tracking_metadata
+  /home/mlops/cpu-anomaly-mlops/.venv/lib/python3.12/site-packages/mlflow/store/tracking/utils/sql_trace_metrics_utils.py:155: SADeprecationWarning: The ``noload`` loader strategy is deprecated and will be removed in a future release.  This option produces incorrect results by returning ``None`` for related items. (deprecated since: 2.1) (This warning originated from the `configure_mappers()` process, which was invoked automatically in response to a user-initiated operation.)
+    _SESSION_TRACE_METADATA = aliased(SqlTraceMetadata)
+
+tests/test_ml_pipeline.py::test_training_and_evaluation_tracking_metadata
+  /home/mlops/cpu-anomaly-mlops/.venv/lib/python3.12/site-packages/mlflow/models/utils.py:211: Pandas4Warning: Operation with range is deprecated. In a future version these will be treated as scalar-like. To retain the old behavior, explicitly wrap in a Series instead.
+    if all(df.columns == range(len(df.columns))):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+104 passed, 3 warnings in 12.75s
