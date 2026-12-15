@@ -1,13 +1,13 @@
 features:
-  version: v3
+  version: v3                 # v1, v2, v3
 
 model:
-  algorithm: random_forest
-  n_estimators: 100
-  max_depth: null
-  min_samples_leaf: 1
-  class_weight: balanced
-  random_state: 42
+  algorithm: random_forest    # random_forest
+  n_estimators: 100           # Целое число >= 1
+  max_depth: null             # null или целое число >= 1
+  min_samples_leaf: 1         # Целое число >= 1
+  class_weight: balanced      # null, balanced, balanced_subsample
+  random_state: 42            # Целое число от 0 до 4294967295
 
 prediction:
-  threshold: 0.32
+  threshold: 0.32             # Число от 0 до 1 включительно

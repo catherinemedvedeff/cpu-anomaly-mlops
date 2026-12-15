@@ -61,6 +61,7 @@ jobs:
         run: uv run --locked python -m pytest -q ${{ matrix.files }}
 
   model-quality:
+    needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -151,6 +152,7 @@ jobs:
             -B /dag-check/tests/check_airflow_dag.py
 
   docker-build:
+    needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:

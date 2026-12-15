@@ -122,6 +122,15 @@ docker run -d --name cpu-anomaly-service --network host --env-file .env cpu-anom
 
 Host networking предполагает Linux и общий сетевой стек хоста; при другом окружении этот пример не гарантирует доступ к `localhost` хоста. Не запускайте оба экземпляра FastAPI на одном порту. Проверьте `/health`, `/version` и `/predict` по [инструкции smoke-test](docs/service.md#smoke-test). Для загрузки новой версии перезапустите процесс или контейнер (`docker restart cpu-anomaly-service`).
 
+После запуска сервиса выполните smoke-test:
+
+```bash
+uv run --locked python scripts/smoke_test.py
+```
+
+После выпуска или rollback используйте параметр
+`--expected-version` для проверки ожидаемой версии модели.
+
 ### 5. Проверки
 
 ```bash
