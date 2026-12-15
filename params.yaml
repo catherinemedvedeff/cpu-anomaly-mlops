@@ -1,5 +1,5 @@
 features:
-  version: v1                 # v1, v2, v3
+  version: v3                 # v1, v2, v3
 
 model:
   algorithm: random_forest    # random_forest
@@ -10,4 +10,4 @@ model:
   random_state: 42            # Целое число от 0 до 4294967295
 
 prediction:
-  threshold: 0.50             # Число от 0 до 1 включительно
+  threshold: 0.32             # Число от 0 до 1 включительно
