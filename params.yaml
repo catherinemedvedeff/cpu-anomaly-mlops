@@ -1,0 +1,13 @@
+features:
+  version: v3
+
+model:
+  algorithm: random_forest
+  n_estimators: 100
+  max_depth: null
+  min_samples_leaf: 1
+  class_weight: balanced
+  random_state: 42
+
+prediction:
+  threshold: 0.32

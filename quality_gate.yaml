@@ -1,0 +1,3 @@
+metric: eval.f1
+minimum: 0.25
+require_no_regression: true

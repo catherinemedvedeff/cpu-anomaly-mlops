@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+artifacts/
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+mlruns/
+mlartifacts/
+.dvc/
+.airflow/
+.mlflow/

@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.10'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python from .python-version
+        run: uv python install
+
+      - name: Show Python and uv versions
+        run: |
+          uv --version
+          "$(uv python find)" --version
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run tests
+        run: uv run --locked python -m pytest -q
+
+      - name: Run real quality gate
+        shell: bash
+        env:
+          MLFLOW_TRACKING_URI: http://127.0.0.1:5000
+          MODEL_NAME: cpu-anomaly-detector
+          MODEL_ALIAS: champion
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mlflow/artifacts"
+          setsid .venv/bin/mlflow server \
+            --host 127.0.0.1 --port 5000 --workers 1 \
+            --backend-store-uri "sqlite:///$RUNNER_TEMP/mlflow/tracking.db" \
+            --artifacts-destination "$RUNNER_TEMP/mlflow/artifacts" \
+            > "$RUNNER_TEMP/mlflow/server.log" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill -- -"$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 2 "$MLFLOW_TRACKING_URI/health" >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null || [[ "$attempt" == 60 ]]; then
+              tail -n 40 "$RUNNER_TEMP/mlflow/server.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          uv run --locked mlflow experiments create --experiment-name cpu-anomaly-detection
+          uv run --locked python -m scripts.check_quality
+
+      - name: Upload quality gate report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: quality-gate
+          path: artifacts/ci/quality-gate.json
+          if-no-files-found: ignore
+
+  airflow-check:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Airflow DAG
+        run: |
+          docker run --rm --network none \
+            --tmpfs /tmp/airflow:mode=1777 \
+            --env AIRFLOW_HOME=/tmp/airflow \
+            --env AIRFLOW__CORE__LOAD_EXAMPLES=false \
+            --env AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////tmp/airflow/airflow.db \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/dags/cpu_anomaly_pipeline.py,target=/dag-check/dags/cpu_anomaly_pipeline.py,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/tests/check_airflow_dag.py,target=/dag-check/tests/check_airflow_dag.py,readonly" \
+            --entrypoint python \
+            apache/airflow:3.4.0-python3.12 \
+            -B /dag-check/tests/check_airflow_dag.py
+
+  docker-build:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE_TAG: cpu-anomaly-service:${{ github.sha }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build FastAPI image
+        env:
+          DOCKER_BUILDKIT: '1'
+        run: docker build --tag "$IMAGE_TAG" .
+
+      - name: Inspect image and verify its user
+        run: |
+          printf 'Image tag: %s\n' "$IMAGE_TAG"
+          docker image inspect --format 'Image ID: {{.Id}}, size: {{.Size}} bytes' "$IMAGE_TAG"
+          image_user="$(docker image inspect --format '{{.Config.User}}' "$IMAGE_TAG")"
+          printf 'Image user: %s\n' "$image_user"
+          if [ "$image_user" != '10001:10001' ]; then
+            echo 'Expected image user 10001:10001.' >&2
+            exit 1
+          fi

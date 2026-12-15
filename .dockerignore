@@ -1,0 +1,22 @@
+# Исключаем всё, кроме перечисленных ниже файлов зависимостей и исполнения.
+**
+!pyproject.toml
+!uv.lock
+
+!app/
+app/**
+!app/__init__.py
+!app/config.py
+!app/main.py
+!app/metrics.py
+!app/model_loader.py
+!app/schemas.py
+
+!src/
+src/**
+!src/__init__.py
+!src/features.py
+!src/inference.py
+!src/mlflow_model.py
+!src/preprocessing.py
+!src/tracking.py
