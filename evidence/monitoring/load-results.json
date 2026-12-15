@@ -1,0 +1,137 @@
+{
+  "version": {
+    "model_name": "cpu-anomaly-detector",
+    "model_version": 2,
+    "run_id": "9b07b54bb4114ca0824fba02197449e0"
+  },
+  "invalid_input_status": "422",
+  "scenarios": [
+    {
+      "case": "small",
+      "points": 6,
+      "workers": 1,
+      "requested_max_rps": 3,
+      "requests": 30,
+      "seconds": 9.733786998000141,
+      "requests_per_second": 3.0820481284584984,
+      "mean_ms": 67.85701120000643,
+      "p50_ms": 65.17101700228523,
+      "p95_ms": 83.58550225129875,
+      "p99_ms": 145.9323735916405,
+      "errors": 0,
+      "error_ratio": 0.0,
+      "statuses": {
+        "200": 30
+      },
+      "docker_samples": 4,
+      "docker_peak_cpu_percent": 28.25,
+      "docker_peak_memory_bytes": 191574835
+    },
+    {
+      "case": "small",
+      "points": 6,
+      "workers": 3,
+      "requested_max_rps": 3,
+      "requests": 30,
+      "seconds": 9.741700482998567,
+      "requests_per_second": 3.079544485314106,
+      "mean_ms": 58.94086606676865,
+      "p50_ms": 55.99404400163621,
+      "p95_ms": 79.652912101119,
+      "p99_ms": 91.19834800851095,
+      "errors": 0,
+      "error_ratio": 0.0,
+      "statuses": {
+        "200": 30
+      },
+      "docker_samples": 3,
+      "docker_peak_cpu_percent": 52.36,
+      "docker_peak_memory_bytes": 191260262
+    },
+    {
+      "case": "typical",
+      "points": 60,
+      "workers": 1,
+      "requested_max_rps": 3,
+      "requests": 30,
+      "seconds": 9.738445334998687,
+      "requests_per_second": 3.0805738460310454,
+      "mean_ms": 72.34256479993444,
+      "p50_ms": 69.84169200040924,
+      "p95_ms": 88.65032114917994,
+      "p99_ms": 97.93898000938498,
+      "errors": 0,
+      "error_ratio": 0.0,
+      "statuses": {
+        "200": 30
+      },
+      "docker_samples": 4,
+      "docker_peak_cpu_percent": 22.1,
+      "docker_peak_memory_bytes": 191260262
+    },
+    {
+      "case": "typical",
+      "points": 60,
+      "workers": 3,
+      "requested_max_rps": 3,
+      "requests": 30,
+      "seconds": 9.751420321998012,
+      "requests_per_second": 3.076474914359262,
+      "mean_ms": 76.13994869983192,
+      "p50_ms": 72.26296599947091,
+      "p95_ms": 92.67652304988587,
+      "p99_ms": 136.97880163013906,
+      "errors": 0,
+      "error_ratio": 0.0,
+      "statuses": {
+        "200": 30
+      },
+      "docker_samples": 3,
+      "docker_peak_cpu_percent": 24.2,
+      "docker_peak_memory_bytes": 191050547
+    },
+    {
+      "case": "maximum",
+      "points": 1440,
+      "workers": 1,
+      "requested_max_rps": 3,
+      "requests": 30,
+      "seconds": 12.129756349000672,
+      "requests_per_second": 2.4732566044058744,
+      "mean_ms": 402.6641124330733,
+      "p50_ms": 377.5999059980677,
+      "p95_ms": 646.7705337503503,
+      "p99_ms": 682.9489206598373,
+      "errors": 0,
+      "error_ratio": 0.0,
+      "statuses": {
+        "200": 30
+      },
+      "docker_samples": 4,
+      "docker_peak_cpu_percent": 117.59,
+      "docker_peak_memory_bytes": 196922573
+    },
+    {
+      "case": "maximum",
+      "points": 1440,
+      "workers": 3,
+      "requested_max_rps": 3,
+      "requests": 30,
+      "seconds": 17.037661710000975,
+      "requests_per_second": 1.760805004268293,
+      "mean_ms": 1507.5150125999546,
+      "p50_ms": 1506.2634264995722,
+      "p95_ms": 2641.9061313499697,
+      "p99_ms": 2678.0999277699807,
+      "errors": 0,
+      "error_ratio": 0.0,
+      "statuses": {
+        "200": 30
+      },
+      "docker_samples": 6,
+      "docker_peak_cpu_percent": 117.18,
+      "docker_peak_memory_bytes": 205625754
+    }
+  ],
+  "version_unchanged": true
+}
