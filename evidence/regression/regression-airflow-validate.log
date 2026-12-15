@@ -1,0 +1,66 @@
+::group::Log message source details
+/home/mlops/cpu-anomaly-mlops/.airflow/logs/dag_id=cpu_anomaly_pipeline/run_id=manual__2026-12-15T15:36:05.835137+00:00/task_id=validate/attempt=1.log
+::endgroup::
+[2026-12-15T15:36:27.448691Z] INFO - ::group::Pre Execute
+Task Identity ti_id=01a27a58-bdeb-7e28-a929-007fcde4c582
+[2026-12-15T15:36:27.493711Z] INFO - DAG bundles loaded: dags-folder
+[2026-12-15T15:36:27.496996Z] INFO - Filling up the DagBag from /home/mlops/cpu-anomaly-mlops/dags/cpu_anomaly_pipeline.py
+[2026-12-15T15:36:27.566446Z] INFO - Worker startup parse complete bundle_name=dags-folder  bundle_version=null  dag_file=cpu_anomaly_pipeline.py  bundle_prepare_ms=2  dag_file_parse_ms=70 
+[2026-12-15T15:36:27.619191Z] INFO - ::endgroup::
+[2026-12-15T15:36:27.641287Z] ERROR - Traceback (most recent call last):
+[2026-12-15T15:36:27.641862Z] ERROR -   File "<string>", line 1, in <module>
+[2026-12-15T15:36:27.642065Z] ERROR - ModuleNotFoundError: No module named 'pendulum'
+[2026-12-15T15:36:27.671554Z] INFO - Use 'pickle' as serializer.
+[2026-12-15T15:36:27.693630Z] INFO - Executing cmd: /home/mlops/cpu-anomaly-mlops/.venv/bin/python /tmp/venv-call3dyr9590/script.py /tmp/venv-call3dyr9590/script.in /tmp/venv-call3dyr9590/script.out /tmp/venv-call3dyr9590/string_args.txt /tmp/venv-call3dyr9590/termination.log /tmp/venv-call3dyr9590/airflow_context.json
+[2026-12-15T15:36:27.697153Z] INFO - Output:
+[2026-12-15T15:36:27.773776Z] INFO - dag_id='cpu_anomaly_pipeline' airflow_run_id='manual__2026-12-15T15:36:05.835137+00:00' stage=validate status=started
+[2026-12-15T15:36:27.786021Z] INFO - git_commit=2a7e06123018b1c91ecfc997142bb34c404de540
+[2026-12-15T15:36:27.786752Z] INFO - mlflow_run_id=3f211733afbc4cae8293dabe285cffd4
+[2026-12-15T15:36:30.289676Z] INFO - quality_gate status=FAIL candidate_f1=0.03648548026805659 minimum=0.25 champion_f1=0.36704119850187267
+[2026-12-15T15:36:30.290145Z] INFO - quality_gate failed_check=absolute_threshold
+[2026-12-15T15:36:30.290417Z] INFO - quality_gate failed_check=no_regression
+[2026-12-15T15:36:30.290675Z] INFO - stage=validate status=failed: Quality Gate rejected the candidate
+[2026-12-15T15:36:30.290854Z] INFO - Traceback (most recent call last):
+[2026-12-15T15:36:30.291115Z] INFO -   File "/tmp/venv-call3dyr9590/script.py", line 49, in <module>
+[2026-12-15T15:36:30.291354Z] INFO -     res = validate(*arg_dict["args"], **arg_dict["kwargs"])
+[2026-12-15T15:36:30.291618Z] INFO -           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[2026-12-15T15:36:30.291892Z] INFO -   File "/tmp/venv-call3dyr9590/script.py", line 26, in validate
+[2026-12-15T15:36:30.292138Z] INFO -     validate_stage(pipeline_dag_id, pipeline_run_id)
+[2026-12-15T15:36:30.292424Z] INFO -   File "/home/mlops/cpu-anomaly-mlops/src/airflow_pipeline.py", line 252, in validate
+[2026-12-15T15:36:30.292748Z] INFO -     with stage_run("validate", dag_id, airflow_run_id) as (run_dir, _):
+[2026-12-15T15:36:30.293520Z] INFO -   File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+[2026-12-15T15:36:30.293722Z] INFO -     self.gen.throw(value)
+[2026-12-15T15:36:30.293981Z] INFO -   File "/home/mlops/cpu-anomaly-mlops/src/airflow_pipeline.py", line 188, in stage_run
+[2026-12-15T15:36:30.294151Z] INFO -     raise PipelineError(f"{stage}: {message}") from None
+[2026-12-15T15:36:30.294376Z] INFO - src.airflow_pipeline.PipelineError: validate: Quality Gate rejected the candidate
+[2026-12-15T15:36:31.035950Z] ERROR - Task failed with exceptionAirflowException: Process returned non-zero exit status 1.
+validate: Quality Gate rejected the candidate
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py, line 1673 in _run_task_and_map_outcome
+      result = _execute_task(context=context, ti=ti, log=log)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/execution_time/tracing.py, line 57 in wrapper
+      return f(*inner_args, **inner_kwargs)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py, line 2402 in _execute_task
+      result = _run_execute_callable(context, execute, task)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/execution_time/tracing.py, line 57 in wrapper
+      return f(*inner_args, **inner_kwargs)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py, line 2360 in _run_execute_callable
+      result = ctx.run(execute, context=context)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/bases/operator.py, line 467 in wrapper
+      return func(self, *args, **kwargs)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/bases/decorator.py, line 449 in execute
+      return_value = super().execute(context)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/bases/operator.py, line 467 in wrapper
+      return func(self, *args, **kwargs)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py, line 553 in execute
+      return super().execute(context=serializable_context)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/sdk/bases/operator.py, line 467 in wrapper
+      return func(self, *args, **kwargs)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py, line 231 in execute
+      return_value = self.execute_callable()
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py, line 1280 in execute_callable
+      return self._execute_python_callable_in_subprocess(python_path)
+    File /home/mlops/cpu-anomaly-mlops/.airflow/venv/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py, line 703 in _execute_python_callable_in_subprocess
+      raise AirflowException(error_msg) from None
+
+[2026-12-15T15:36:31.045322Z] INFO - ::group::Post Execute
+[2026-12-15T15:36:31.054740Z] INFO - ::endgroup::
