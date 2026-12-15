@@ -1,0 +1,29 @@
+{
+  "status": "FAIL",
+  "error_type": "quality",
+  "metric": "eval.f1",
+  "minimum": 0.25,
+  "candidate": {
+    "run_id": "ec3556889a3e42aaabb34d0ecf91316a",
+    "model_id": "m-9e5bc04d2c4b49b0925f932582777d17",
+    "f1": 0.03648548026805659,
+    "dataset_version": "sha256:616915a35dbb9f3fe29ada06a14374ee30c88c3fb5c74f5132b28559671fbb36",
+    "scenarios_version": "sha256:3e097491ba81f7c712ba32f414ddc95e581ae99ac4c9a7c994463d90238f1f38",
+    "f1_method": "binary-positive-1-pooled-after-warmup-v1"
+  },
+  "champion": null,
+  "champion_lookup": "no_registered_model",
+  "checks": {
+    "absolute_threshold": "FAIL",
+    "no_regression": "SKIPPED",
+    "candidate_run": "PASS",
+    "candidate_model_id": "PASS",
+    "candidate_f1": "PASS",
+    "candidate_dataset_version": "PASS",
+    "candidate_scenarios_version": "PASS",
+    "candidate_f1_method": "PASS"
+  },
+  "reasons": [
+    "Candidate eval F1 is below the minimum"
+  ]
+}
