@@ -14,7 +14,6 @@ from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPERIMENT = "cpu-anomaly-detection"
 MODEL_HASH_TAG = "model.sha256"
 MODEL_ID_TAG = "model.id"
 EVAL_F1_METHOD = "binary-positive-1-pooled-after-warmup-v1"
@@ -22,6 +21,13 @@ EVAL_F1_METHOD = "binary-positive-1-pooled-after-warmup-v1"
 
 class TrackingError(RuntimeError):
     """Ошибка Tracking, которую можно выводить без сведений о подключении."""
+
+
+def experiment_name():
+    value = os.environ.get("MLFLOW_EXPERIMENT_NAME", "").strip()
+    if not value:
+        raise TrackingError("Set MLFLOW_EXPERIMENT_NAME")
+    return value
 
 
 def model_name():
@@ -66,10 +72,11 @@ def _connect():
 
     from mlflow import MlflowClient
 
+    name = experiment_name()
     client = _request("initialize the tracking client", MlflowClient, tracking_uri=uri)
-    experiment = _request("find the experiment", client.get_experiment_by_name, EXPERIMENT)
+    experiment = _request("find the experiment", client.get_experiment_by_name, name)
     if experiment is None or experiment.lifecycle_stage != "active":
-        raise TrackingError(f"Active MLflow experiment {EXPERIMENT!r} was not found")
+        raise TrackingError(f"Active MLflow experiment {name!r} was not found")
     return client, experiment.experiment_id
 
 
@@ -106,7 +113,7 @@ def evaluation_run(run_id, model_path, prefix, input_versions):
     client, experiment_id = _connect()
     run = _request("load the requested run", client.get_run, run_id)
     if run.info.experiment_id != experiment_id or run.info.lifecycle_stage != "active":
-        raise TrackingError(f"Run must be active in experiment {EXPERIMENT!r}")
+        raise TrackingError(f"Run must be active in experiment {experiment_name()!r}")
     model_sha = sha256_file(model_path)
     if run.data.tags.get(MODEL_HASH_TAG) != model_sha:
         raise TrackingError("The model artifact does not match the model recorded in this run")

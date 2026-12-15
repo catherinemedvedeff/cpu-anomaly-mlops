@@ -64,6 +64,8 @@ jobs:
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      MLFLOW_EXPERIMENT_NAME: cpu-anomaly-detection
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,7 +120,7 @@ jobs:
             fi
             sleep 1
           done
-          uv run --locked mlflow experiments create --experiment-name cpu-anomaly-detection
+          uv run --locked mlflow experiments create --experiment-name "$MLFLOW_EXPERIMENT_NAME"
           uv run --locked python -m scripts.check_quality
 
       - name: Upload quality gate report

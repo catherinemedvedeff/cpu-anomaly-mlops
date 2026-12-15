@@ -38,7 +38,7 @@ def register_run_model(run_id):
 
     run = tracking._request("load the requested run", client.get_run, run_id)
     if run.info.experiment_id != experiment_id or run.info.lifecycle_stage != "active":
-        raise tracking.TrackingError(f"Run must be active in experiment {tracking.EXPERIMENT!r}")
+        raise tracking.TrackingError(f"Run must be active in experiment {tracking.experiment_name()!r}")
     if run.info.status != "FINISHED":
         raise tracking.TrackingError(f"Run must be FINISHED; current status is {run.info.status}")
 

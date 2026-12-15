@@ -122,7 +122,7 @@ def publish_model(run_id, version):
         run = tracking._request("load the requested run", _find_resource, client.get_run, run_id)
         if (run is None or run.info.run_id != run_id or run.info.experiment_id != experiment_id
                 or run.info.lifecycle_stage != "active" or run.info.status != "FINISHED"):
-            raise PublicationRejected(f"Run must exist, be active and FINISHED in {tracking.EXPERIMENT!r}")
+            raise PublicationRejected(f"Run must exist, be active and FINISHED in {tracking.experiment_name()!r}")
         verified_run = True
         result["model_id"] = run.data.tags.get(tracking.MODEL_ID_TAG)
         _read_champion(client, result)

@@ -39,7 +39,8 @@ def _check(result, name, passed, reason):
 def _finished_run(client, experiment_id, run_id, role, result):
     run = tracking._request(f"load the {role} run", client.get_run, run_id)
     valid = run.info.experiment_id == experiment_id and run.info.lifecycle_stage == "active" and run.info.status == "FINISHED"
-    if _check(result, f"{role}_run", valid, f"The {role} run must be active and FINISHED in {tracking.EXPERIMENT!r}"):
+    reason = f"The {role} run must be active and FINISHED in {tracking.experiment_name()!r}"
+    if _check(result, f"{role}_run", valid, reason):
         return run
     return None
 

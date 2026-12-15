@@ -23,6 +23,7 @@ def make_run(f1):
 
 @pytest.fixture
 def runs(monkeypatch):
+    monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", "custom-cpu-experiment")
     monkeypatch.setenv("MODEL_NAME", "custom-detector")
     monkeypatch.setenv("MODEL_ALIAS", "production")
     candidate, champion = make_run(0.35), make_run(0.30)
@@ -62,6 +63,15 @@ def test_mismatched_eval_versions_are_rejected(runs, field):
     assert result["status"] == "FAIL"
     assert result["checks"][f"same_{field}"] == "FAIL"
     assert result["checks"]["no_regression"] == "SKIPPED"
+
+
+def test_run_from_other_experiment_is_rejected(runs):
+    candidate, _ = runs
+    candidate.info.experiment_id = "2"
+    result = gate.check_quality("candidate")
+    assert result["status"] == "FAIL"
+    assert result["checks"]["candidate_run"] == "FAIL"
+    assert result["reasons"] == ["The candidate run must be active and FINISHED in 'custom-cpu-experiment'"]
 
 
 @pytest.mark.parametrize("role,tag,check", [

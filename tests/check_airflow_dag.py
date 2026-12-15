@@ -67,6 +67,7 @@ def record(stage, dag_id, run_id):
     root = Path(__file__).resolve().parents[1]
     assert dag_id == "cpu_anomaly_pipeline" and run_id == "manual__test"
     assert os.environ["MLFLOW_TRACKING_URI"] == "http://localhost:5000"
+    assert os.environ["MLFLOW_EXPERIMENT_NAME"] == "test-airflow-experiment"
     assert os.environ["MODEL_NAME"] == "test-detector"
     assert os.environ["MODEL_ALIAS"] == "production"
     authenticated = os.environ["TEST_AUTH"] == "1"
@@ -114,6 +115,7 @@ def main():
     dag_folder = Path(__file__).resolve().parents[1] / "dags"
     with patch.dict(os.environ, {
         "MLFLOW_TRACKING_URI": "http://localhost:5000",
+        "MLFLOW_EXPERIMENT_NAME": "test-airflow-experiment",
         "MLFLOW_TRACKING_USERNAME": "synthetic-user",
         "MLFLOW_TRACKING_PASSWORD": SECRET,
         "MODEL_NAME": "test-detector",

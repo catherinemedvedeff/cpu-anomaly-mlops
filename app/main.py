@@ -6,13 +6,11 @@ from contextlib import asynccontextmanager
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from . import model_loader
-from .metrics import ServiceMetrics
 from .schemas import HealthResponse, PredictRequest, PredictResponse, VersionResponse
 
 logger = logging.getLogger(__name__)
@@ -37,14 +35,9 @@ async def lifespan(application: FastAPI):
 
         application.state.model = model
         application.state.model_info = info
-        metrics = application.state.metrics = ServiceMetrics(info.model_version)
         logger.info("model_loaded model_name=%r model_version=%s run_id=%r",
                     info.model_name, info.model_version, info.run_id)
-        stop = metrics.refresh_eval(info.run_id, logger)
-        try:
-            yield
-        finally:
-            stop.set()
+        yield
     finally:
         application.state.model = None
         application.state.model_info = None
@@ -65,8 +58,6 @@ def elapsed_ms(request: Request) -> float:
 
 @app.middleware("http")
 async def log_request(request: Request, call_next):
-    if request.scope["path"].rstrip("/") == "/metrics":
-        return await call_next(request)
     request.state.started_at = perf_counter()
     request_id = request.state.request_id = uuid4().hex
     request.state.prediction_counts = {}
@@ -82,19 +73,15 @@ async def log_request(request: Request, call_next):
         level = logging.ERROR
     elif response.status_code >= 400:
         level = logging.WARNING
-    counts = "".join(f" {key}={value}" for key, value in request.state.prediction_counts.items())
+    details = "".join(f" {key}={value}" for key, value in request.state.prediction_counts.items())
+    inference_ms = getattr(request.state, "inference_ms", None)
+    if inference_ms is not None:
+        details += f" inference_ms={inference_ms:.3f}"
     route = route_path(request)
     duration = perf_counter() - request.state.started_at
     logger.log(level, "request_id=%s method=%s route=%s status=%s processing_ms=%.3f model_version=%s%s",
                request_id, request.method, route, response.status_code, round(duration * 1000, 3),
-               info.model_version if info else "-", counts)
-    metrics = getattr(request.app.state, "metrics", None)
-    if metrics is not None and route != "/health":
-        label = route if route in {"/predict", "/version"} else "other"
-        category = response.status_code // 100
-        status_class = f"{category}xx" if 1 <= category <= 5 else "other"
-        metrics.requests.labels(label, status_class).inc()
-        metrics.request_duration.labels(label).observe(duration)
+               info.model_version if info else "-", details)
     return response
 
 
@@ -122,24 +109,18 @@ def version(request: Request) -> VersionResponse:
     return request.app.state.model_info
 
 
-@app.get("/metrics", include_in_schema=False)
-def metrics(request: Request) -> Response:
-    return Response(
-        generate_latest(request.app.state.metrics.registry), headers={"Content-Type": CONTENT_TYPE_LATEST},
-    )
-
-
 @app.post("/predict")
 def predict(payload: PredictRequest, request: Request) -> PredictResponse:
     counts = request.state.prediction_counts
     counts["input_count"] = len(payload.telemetry)
     try:
         model = request.app.state.model
-        metrics = request.app.state.metrics
         frame = payload.to_dataframe()
-        metrics.input_points.inc(len(frame))
-        with metrics.inference_duration.time():
+        inference_started_at = perf_counter()
+        try:
             predictions = model.predict(frame)
+        finally:
+            request.state.inference_ms = (perf_counter() - inference_started_at) * 1000
         records = predictions.to_dict(orient="records")
         counts["prediction_count"] = len(records)
         excluded_count = counts["excluded_count"] = counts["input_count"] - len(records)
@@ -154,8 +135,4 @@ def predict(payload: PredictRequest, request: Request) -> PredictResponse:
         raise HTTPException(status_code=500, detail="Inference failed") from None
 
     counts["anomaly_count"] = sum(prediction.prediction for prediction in result.predictions)
-    metrics.predictions.labels("anomaly").inc(counts["anomaly_count"])
-    metrics.predictions.labels("normal").inc(len(result.predictions) - counts["anomaly_count"])
-    for prediction in result.predictions:
-        metrics.scores.observe(prediction.score)
     return result

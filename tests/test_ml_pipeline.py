@@ -28,6 +28,7 @@ def test_tracking_and_service_use_environment(monkeypatch, uri, username, passwo
     from src import tracking
 
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", "  test-cpu-experiment  ")
     monkeypatch.setenv("MODEL_NAME", "test-detector")
     monkeypatch.setenv("MODEL_ALIAS", "production")
     for key, value in (("MLFLOW_TRACKING_USERNAME", username), ("MLFLOW_TRACKING_PASSWORD", password)):
@@ -42,11 +43,29 @@ def test_tracking_and_service_use_environment(monkeypatch, uri, username, passwo
     monkeypatch.setattr(mlflow, "MlflowClient", factory)
     assert tracking._connect() == (client, "1")
     factory.assert_called_once_with(tracking_uri=uri)
-    client.get_experiment_by_name.assert_called_once_with(tracking.EXPERIMENT)
+    client.get_experiment_by_name.assert_called_once_with("test-cpu-experiment")
     settings = Settings.from_env()
     assert settings.tracking_uri == uri
     assert (settings.model_name, settings.model_alias) == ("test-detector", "production")
     assert "synthetic-password" not in repr(settings)
+
+
+@pytest.mark.parametrize("value", [None, "", " \t"])
+def test_tracking_requires_experiment_name(monkeypatch, value):
+    import mlflow
+    from src import tracking
+
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "sqlite:///tracking.db")
+    if value is None:
+        monkeypatch.delenv("MLFLOW_EXPERIMENT_NAME", raising=False)
+    else:
+        monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", value)
+    factory = Mock()
+    monkeypatch.setattr(mlflow, "MlflowClient", factory)
+
+    with pytest.raises(tracking.TrackingError, match="^Set MLFLOW_EXPERIMENT_NAME$"):
+        tracking._connect()
+    factory.assert_not_called()
 
 
 @pytest.mark.parametrize("uri,username,password,message", [
@@ -102,13 +121,15 @@ def test_training_and_evaluation_tracking_metadata(tmp_path, monkeypatch):
     airflow = {"dag_id": "cpu_anomaly_pipeline", "airflow_run_id": "manual__test"}
     uri = f"sqlite:///{(tmp_path / 'tracking.db').as_posix()}"
     previous_uri = mlflow.get_tracking_uri()
+    experiment_name = "integration-cpu-experiment"
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", experiment_name)
     monkeypatch.setenv("MLFLOW_TRACKING_USERNAME", "synthetic-user")
     monkeypatch.setenv("MLFLOW_TRACKING_PASSWORD", "synthetic-password")
     mlflow.set_tracking_uri(uri)
     try:
         client = mlflow.MlflowClient(tracking_uri=uri)
-        experiment = client.create_experiment(tracking.EXPERIMENT, artifact_location=(tmp_path / "store").as_uri())
+        experiment = client.create_experiment(experiment_name, artifact_location=(tmp_path / "store").as_uri())
         _, run_id, info = train_with_tracking(tmp_path / "params.yaml", train_csv, model, run_id_file, airflow=airflow)
         assert run_id_file.read_text().strip() == run_id
         run = client.get_run(run_id)

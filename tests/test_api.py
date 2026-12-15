@@ -7,7 +7,6 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from prometheus_client.parser import text_string_to_metric_families
 
 from app import model_loader
 from src.features import FEATURES_V1, MIN_PERIODS, WINDOWS
@@ -49,7 +48,6 @@ def service(monkeypatch, caplog):
     predict = Mock(side_effect=lambda frame: wrapper.predict(None, frame))
     load = Mock(return_value=(SimpleNamespace(predict=predict), MODEL.copy()))
     monkeypatch.setattr(model_loader, "load_model", load)
-    monkeypatch.setattr("app.metrics.load_eval_metrics", Mock(return_value={}))
     logger.addHandler(caplog.handler)
     try:
         with TestClient(app) as client:
@@ -95,40 +93,9 @@ def test_health_and_version_use_model_loaded_once(service, caplog):
     ]
 
 
-def metric_sample(exposition, name, **labels):
-    for family in text_string_to_metric_families(exposition):
-        for sample in family.samples:
-            if sample.name == name and sample.labels == labels:
-                return sample.value
-    return None
-
-
-def test_metrics_export_serving_version_and_successful_inference(service):
-    client, _, _ = service
-    before = client.get("/metrics")
-    assert before.status_code == 200 and before.headers["content-type"].startswith("text/plain")
-    assert metric_sample(before.text, "cpu_anomaly_model_info", version="17") == 1
-    assert metric_sample(before.text, "cpu_anomaly_http_requests_total", route="/predict", status_class="2xx") == 0
-    assert metric_sample(before.text, "cpu_anomaly_http_request_duration_seconds_count", route="/predict") == 0
-    assert metric_sample(before.text, "cpu_anomaly_inference_duration_seconds_count") == 0
-    client.get("/health")
-    response = client.post("/predict", json={"telemetry": telemetry(7)})
-    assert response.status_code == 200
-    after = client.get("/metrics").text
-    assert metric_sample(after, "cpu_anomaly_http_requests_total", route="/predict", status_class="2xx") == 1
-    assert metric_sample(after, "cpu_anomaly_http_request_duration_seconds_count", route="/predict") == 1
-    assert metric_sample(after, "cpu_anomaly_http_requests_total", route="other", status_class="2xx") == 0
-    assert metric_sample(after, "cpu_anomaly_inference_duration_seconds_count") == 1
-    assert metric_sample(after, "cpu_anomaly_inference_input_points_total") == 7
-    assert metric_sample(after, "cpu_anomaly_predictions_total", **{"class": "anomaly"}) == 1
-    assert metric_sample(after, "cpu_anomaly_predictions_total", **{"class": "normal"}) == 1
-    assert metric_sample(after, "cpu_anomaly_anomaly_score_count") == 2
-    assert MODEL["run_id"] not in after and telemetry()[0]["timestamp"] not in after
-    assert response.headers["X-Request-ID"] not in after
-
-
-def test_predict_keeps_source_indices_and_excludes_chronological_warmup(service, caplog):
+def test_predict_keeps_source_indices_and_excludes_chronological_warmup(service, caplog, monkeypatch):
     client, predict, load = service
+    monkeypatch.setattr("app.main.perf_counter", Mock(side_effect=[10, 11, 11.125, 12, 13]))
     points = telemetry(8)
     order = [6, 0, 5, 1, 4, 7, 3, 2]
     payload = [points[index] for index in order]
@@ -148,7 +115,8 @@ def test_predict_keeps_source_indices_and_excludes_chronological_warmup(service,
     load.assert_called_once_with()
     logs = caplog.text
     assert f"request_id={result['request_id']} method=POST route=/predict status=200 processing_ms=" in logs
-    assert "model_version=17 input_count=8 prediction_count=3 excluded_count=5 anomaly_count=2" in logs
+    assert "model_version=17 input_count=8 prediction_count=3 excluded_count=5 anomaly_count=2 inference_ms=125.000" in logs
+    assert logs.count(f"request_id={result['request_id']} ") == 1
     assert payload[0]["timestamp"] not in logs
 
 
@@ -209,8 +177,9 @@ def test_invalid_duplicate_or_irregular_timestamp_does_not_call_model(service, t
     assert SECRET not in response.text + caplog.text
 
 
-def test_inference_error_is_safe_and_logged(service, caplog):
+def test_inference_error_is_safe_and_logged(service, caplog, monkeypatch):
     client, predict, _ = service
+    monkeypatch.setattr("app.main.perf_counter", Mock(side_effect=[10, 11, 11.25, 12]))
     predict.side_effect = RuntimeError(RAW_ERROR)
     response = client.post("/predict", json={"telemetry": telemetry()})
     assert response.status_code == 500
@@ -219,19 +188,17 @@ def test_inference_error_is_safe_and_logged(service, caplog):
     logs = caplog.text
     request_id = response.headers["X-Request-ID"]
     assert f"request_id={request_id} method=POST route=/predict status=500 processing_ms=" in logs
-    assert "model_version=17 input_count=6" in logs
+    assert "model_version=17 input_count=6 inference_ms=250.000" in logs
+    assert logs.count(f"request_id={request_id} ") == 1
     for content in (logs, response.text):
         assert RAW_ERROR not in content and SECRET not in content and "Traceback" not in content
-    exposition = client.get("/metrics").text
-    assert metric_sample(exposition, "cpu_anomaly_http_requests_total", route="/predict", status_class="5xx") == 1
-    assert metric_sample(exposition, "cpu_anomaly_inference_duration_seconds_count") == 1
-    assert metric_sample(exposition, "cpu_anomaly_anomaly_score_count") == 0
-    assert RAW_ERROR not in exposition
 
 
 def test_success_and_validation_error_have_unique_safe_logged_ids(service, caplog):
     client, _, _ = service
-    healthy = client.get("/health", params={"password": SECRET}, headers={"X-Request-ID": SECRET})
+    healthy = client.get(
+        "/health", params={"password": SECRET}, headers={"X-Request-ID": SECRET, "Authorization": f"Bearer {SECRET}"},
+    )
     invalid = assert_invalid(service, {"telemetry": SECRET})
     health_id, invalid_id = (response.headers["X-Request-ID"] for response in (healthy, invalid))
     assert health_id != invalid_id
@@ -240,10 +207,7 @@ def test_success_and_validation_error_have_unique_safe_logged_ids(service, caplo
     assert f"request_id={invalid_id} method=POST route=/predict status=422 processing_ms=" in logs
     assert "model_version=17" in logs
     assert SECRET not in logs + healthy.text + invalid.text
-    exposition = client.get("/metrics").text
-    assert metric_sample(exposition, "cpu_anomaly_http_requests_total", route="/predict", status_class="4xx") == 1
-    assert metric_sample(exposition, "cpu_anomaly_inference_duration_seconds_count") == 0
-    assert SECRET not in exposition and invalid_id not in exposition
+    assert "inference_ms=" not in logs
 
 
 def test_malformed_json_is_422(service):

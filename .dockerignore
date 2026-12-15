@@ -8,7 +8,6 @@ app/**
 !app/__init__.py
 !app/config.py
 !app/main.py
-!app/metrics.py
 !app/model_loader.py
 !app/schemas.py
 

@@ -8,6 +8,20 @@ artifacts/
 !.env.example
 mlruns/
 mlartifacts/
-.dvc/
 .airflow/
 .mlflow/
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Serialized models
+*.joblib
+*.pkl
+*.pickle
+
+# Local environment
+.envrc
